@@ -72,6 +72,26 @@ M.start_presentation = function(opts)
 	vim.keymap.set("n", "q", function()
 		vim.api.nvim_win_close(float.win, true)
 	end, { buffer = float.buf })
+
+	local restore = {
+		cmdheight = {
+			original = vim.o.cmdheight,
+			present = 0,
+		},
+	}
+
+	for option, config in pairs(restore) do
+		vim.opt[option] = config.present
+	end
+
+	vim.api.nvim_create_autocmd("BufLeave", {
+		buffer = float.buf,
+		callback = function()
+			for option, config in pairs(restore) do
+				vim.opt[option] = config.original
+			end
+		end,
+	})
 end
 
 return M
