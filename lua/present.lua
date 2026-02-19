@@ -1,7 +1,7 @@
 local function create_floating_window(opts)
 	opts = opts or {}
-	local width = opts.width or math.floor(vim.o.columns * 0.8)
-	local height = opts.height or math.floor(vim.o.lines * 0.8)
+	local width = opts.width or vim.o.columns
+	local height = opts.height or vim.o.lines
 	local row = math.floor((vim.o.lines - height) / 2)
 	local col = math.floor((vim.o.columns - width) / 2)
 
@@ -14,7 +14,7 @@ local function create_floating_window(opts)
 		row = row,
 		col = col,
 		style = "minimal",
-		border = "rounded",
+		border = { " ", " ", " ", " ", " ", " ", " ", " " },
 	}
 
 	local win = vim.api.nvim_open_win(buf, true, win_config)
@@ -56,6 +56,8 @@ M.start_presentation = function(opts)
 	local parsed = parse_slides(lines)
 	local float = create_floating_window()
 
+	vim.api.nvim_buf_set_lines(float.buf, 0, -1, false, parsed.slides[1])
+
 	local current_slide = 1
 	vim.keymap.set("n", "n", function()
 		current_slide = math.min(current_slide + 1, #parsed.slides)
@@ -70,8 +72,6 @@ M.start_presentation = function(opts)
 	vim.keymap.set("n", "q", function()
 		vim.api.nvim_win_close(float.win, true)
 	end, { buffer = float.buf })
-
-	vim.api.nvim_buf_set_lines(float.buf, 0, -1, false, parsed.slides[1])
 end
 
 return M
