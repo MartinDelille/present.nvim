@@ -49,31 +49,42 @@ M.start_presentation = function(opts)
 	opts.bufnr = opts.bufnr or 0
 	local lines = vim.api.nvim_buf_get_lines(opts.bufnr, 0, -1, false)
 	local parsed = parse_slides(lines)
-	---@type vim.api.keyset.win_config
 	local width = vim.o.columns
 	local height = vim.o.lines
 
+	---@type vim.api.keyset.win_config[]
 	local window = {
-		header = {
+		background = {
 			relative = "editor",
 			width = width,
-			height = 1,
-			border = "rounded",
+			height = height,
 			style = "minimal",
 			col = 0,
 			row = 0,
+			zindex = 1,
+		},
+		header = {
+			relative = "editor",
+			width = width - 8,
+			height = 1,
+			border = "rounded",
+			style = "minimal",
+			col = 8,
+			row = 0,
+			zindex = 2,
 		},
 		body = {
 			relative = "editor",
-			width = width,
+			width = width - 8,
 			height = height - 5,
 			border = { " ", " ", " ", " ", " ", " ", " ", " " },
 			style = "minimal",
-			col = 1,
+			col = 8,
 			row = 4,
 		},
 	}
 
+	local background_float = create_floating_window(window.background)
 	local header_float = create_floating_window(window.header)
 	local body_float = create_floating_window(window.body)
 
@@ -125,7 +136,8 @@ M.start_presentation = function(opts)
 			for option, config in pairs(restore) do
 				vim.opt[option] = config.original
 			end
-			vim.api.nvim_win_close(header_float.win, true)
+			pcall(vim.api.nvim_win_close, background_float.win, true)
+			pcall(vim.api.nvim_win_close, header_float.win, true)
 		end,
 	})
 end
