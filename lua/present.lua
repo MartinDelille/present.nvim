@@ -1,6 +1,9 @@
-local function create_floating_window(config)
+local function create_floating_window(config, enter)
+	if enter == nil then
+		enter = false
+	end
 	local buf = vim.api.nvim_create_buf(false, true)
-	local win = vim.api.nvim_open_win(buf, true, config)
+	local win = vim.api.nvim_open_win(buf, enter, config)
 
 	return { buf = buf, win = win }
 end
@@ -48,6 +51,9 @@ local create_window_configurations = function()
 	local width = vim.o.columns
 	local height = vim.o.lines
 
+	local header_height = 1 + 2 -- 1 + border
+	local footer_height = 1 -- 1, no border
+	local body_height = height - header_height - footer_height - 2 - 1 -- for our own border
 	return {
 		background = {
 			relative = "editor",
@@ -71,11 +77,20 @@ local create_window_configurations = function()
 		body = {
 			relative = "editor",
 			width = width - 8,
-			height = height - 5,
+			height = body_height,
 			border = { " ", " ", " ", " ", " ", " ", " ", " " },
 			style = "minimal",
 			col = 8,
 			row = 4,
+		},
+		footer = {
+			relative = "editor",
+			width = width,
+			height = 1,
+			style = "minimal",
+			col = 0,
+			row = height - 1,
+			zindex = 3,
 		},
 	}
 end
@@ -103,12 +118,15 @@ M.start_presentation = function(opts)
 	opts.bufnr = opts.bufnr or 0
 	local lines = vim.api.nvim_buf_get_lines(opts.bufnr, 0, -1, false)
 	state.parsed = parse_slides(lines)
+	state.current_slide = 1
+	state.title = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(opts.bufnr), ":t")
 
 	local windows = create_window_configurations()
 
 	state.floats.background = create_floating_window(windows.background)
 	state.floats.header = create_floating_window(windows.header)
-	state.floats.body = create_floating_window(windows.body)
+	state.floats.body = create_floating_window(windows.body, true)
+	state.floats.footer = create_floating_window(windows.footer)
 
 	foreach_float(function(_, float)
 		vim.bo[float.buf].filetype = "markdown"
@@ -121,9 +139,10 @@ M.start_presentation = function(opts)
 		local title = padding .. slide.title
 		vim.api.nvim_buf_set_lines(state.floats.header.buf, 0, -1, false, { title })
 		vim.api.nvim_buf_set_lines(state.floats.body.buf, 0, -1, false, slide.body)
+		local footer = string.format("  %d / %d | %s", state.current_slide, #state.parsed.slides, state.title)
+		vim.api.nvim_buf_set_lines(state.floats.footer.buf, 0, -1, false, { footer })
 	end
 
-	state.current_slide = 1
 	set_slide_content(state.current_slide)
 	present_keymap("n", "n", function()
 		state.current_slide = math.min(state.current_slide + 1, #state.parsed.slides)
